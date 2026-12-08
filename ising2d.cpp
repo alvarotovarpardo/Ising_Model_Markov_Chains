@@ -5,6 +5,10 @@ Ising2D::Ising2D(int rows, int cols)
     Lx = rows;
     Ly = cols;
     N = rows*cols;
+    s.resize(N,1);
+    buildNeighbors();
+    J = 1.0; 
+    kB = 1.0; 
 }
 
 void Ising2D::buildNeighbors()
@@ -33,7 +37,7 @@ void Ising2D::initGrid(int type)
             } else if (type == 1) {
                 s[idx] = 1;
             } else {
-                // random
+                dist_uni(rand) < 0.5 ? 1 : -1;
             }
         }
     }
@@ -53,4 +57,16 @@ double Ising2D::totalMagn() const
     int M = 0;
     for(int i : s) M += i;
     return M;
+}
+
+void Ising2D::simulateTemperature(double T)
+{
+   // 1. Calculate beta
+   // 2. Calculate \Delta E for spin flips:
+   //    \Delta E = 2J * s_i * sum_{neighbors} s_j. As s_i = ±1, this simplifies the calculation.
+   //    and \Delta E = -4, -2, 0, +2, +4
+   // 3. Use Metropolis algorithm to decide whether to flip each spin:
+   //    If \Delta E <= 0, flip the spin. Otherwise, flip with probability exp(-\Delta E / (kB * T)).
+   // 4. MonteCarlo Step: N random tries. 1 external loop MCS, one internal for N.
+   // In each try, select a random spin dist_idx(rand), sum over its neighbors, calculate s[idx] * sum_neighbors, and determine \Delta E.
 }

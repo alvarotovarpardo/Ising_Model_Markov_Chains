@@ -1,3 +1,4 @@
+#pragma once
 #include <iostream>
 #include <fstream>
 #include <string>
@@ -12,7 +13,9 @@ private:
     double J, kB;
     std::vector<int> s; // Spin
     std::vector<int> up, down, left, right;
-
+    std::mt19937 rand;
+    std::uniform_real_distribution<double> dist_uni;
+    std::uniform_int_distribution<int> dist_idx;
     void buildNeighbors();
 
 public:
@@ -21,4 +24,5 @@ public:
     void initGrid(int type);
     double totalEnergy() const;
     double totalMagn() const;
+    void simulateTemperature(double T);
 };
