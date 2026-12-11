@@ -24,5 +24,5 @@ public:
     void initGrid(int type);
     double totalEnergy() const;
     double totalMagn() const;
-    void simulateTemperature(double T);
+    void thermalize(double T, int MCS, const std::string& outPath);
 };

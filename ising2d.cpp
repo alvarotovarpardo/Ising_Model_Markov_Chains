@@ -33,11 +33,11 @@ void Ising2D::initGrid(int type)
         for (int j = 0; j < Ly; ++j) {
             int idx = i * Ly + j;
             if (type == 0) {
-                s[idx] = ((i + j) % 2 == 0) ? 1 : -1;
+                s[idx] = ((i + j) % 2 == 0) ? 1 : -1; // Tablero de damas
             } else if (type == 1) {
-                s[idx] = 1;
+                s[idx] = 1; // Ordenado
             } else {
-                dist_uni(rand) < 0.5 ? 1 : -1;
+                dist_uni(rand) < 0.5 ? 1 : -1; // Aleatorio
             }
         }
     }
@@ -59,12 +59,43 @@ double Ising2D::totalMagn() const
     return M;
 }
 
-void Ising2D::simulateTemperature(double T)
+void Ising2D::thermalize(double T, int MCS, const std::string& outPath)
 {
-   // 1. Calculate beta
-   // 2. Calculate \Delta E for spin flips:
-   //    \Delta E = 2J * s_i * sum_{neighbors} s_j. As s_i = ±1, this simplifies the calculation.
-   //    and \Delta E = -4, -2, 0, +2, +4
+    double beta = 1.0 / (kB * T);
+    // 2. Calculate \Delta E for spin flips:
+    //    \Delta E = 2J * s_i * sum_{neighbors} s_j. As s_i = ±1, this simplifies the calculation.
+    //    and \Delta E = -4, -2, 0, +2, +4
+
+    // double prob[5];
+    // for(int dE = -4; dE <= 4; dE += 2){
+    //     prob[(dE+4)/2] = std::exp(-beta * dE);
+    // }
+    double prob[5] = {1.0, 1.0, std::exp(-4.0 * beta * J), 1.0, std::exp(-8.0 * beta * J)};
+    double E = totalEnergy();
+    int M = totalMagn();
+
+    // 3. Register temperature
+    std::ofstream out(outPath);
+        out << "# MCS  e(t)  m(t)  |m(t)|";
+        out << 0 << " " << (E / N) << " " << (static_cast<double>(M) / N)
+            << " " << (std::abs(static_cast<double>(M)) / N) << "\n";
+
+    for (int mcs = 1; mcs <= MCS; ++mcs) {
+        for (int n = 0; n < N; ++n) {
+            int idx = dist_idx(rand);
+            int sum_neighbors = s[up[idx]] + s[down[idx]] + s[left[idx]] + s[right[idx]];
+            int dE = 2 * J * s[idx] * sum_neighbors;
+            if (dE <= 0 || dist_uni(rand) < std::exp(-beta * dE)) {
+                // s[idx] = -s[idx]; // Before or after???
+                E += dE;
+                M += 2 * s[idx];
+                s[idx] = -s[idx];
+            }
+        }
+        out << mcs << " " << (E / N) << " " << (static_cast<double>(M) / N)
+            << " " << (std::abs(static_cast<double>(M)) / N) << "\n";
+    }
+
    // 3. Use Metropolis algorithm to decide whether to flip each spin:
    //    If \Delta E <= 0, flip the spin. Otherwise, flip with probability exp(-\Delta E / (kB * T)).
    // 4. MonteCarlo Step: N random tries. 1 external loop MCS, one internal for N.
