@@ -17,6 +17,7 @@ private:
     std::uniform_real_distribution<double> dist_uni;
     std::uniform_int_distribution<int> dist_idx;
     void buildNeighbors();
+    void stepMCS(double& E, int& M, const double prob[5]);
 
 public:
     Ising2D(int rows, int cols);
@@ -25,5 +26,5 @@ public:
     double totalEnergy() const;
     double totalMagn() const;
     void thermalize(double T, int MCS, const std::string& outPath);
-    void simulateTemperature(double T, int MCS_eq, int MCS_meas, const std::ofstream& outPathEnergy, const std::ofstream& outPathMagn);
+    void simulateTemperature(double T, int MCS_eq, int MCS_meas, std::ofstream& outE, std::ofstream& outM);
 };

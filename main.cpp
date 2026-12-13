@@ -9,7 +9,7 @@ std::string formatTemperature(double T) {
     return oss.str();
 }
 
-int main() 
+int main(int argc, char* argv[]) 
 {
     namespace fs = std::filesystem;
 
@@ -28,7 +28,7 @@ int main()
         for (const auto& [id, name] : configs) {
             Ising2D lattice(30, 30);
             lattice.initGrid(id);
-            std::string filename = "output/term_L30_T" + formatTemperature(T) + "_" + name + ".dat";
+            std::string filename = (out_dir / ("term_L30_T" + formatTemperature(T) + "_" + name + ".dat")).string();
             std::cout << "Preparing configuration: " << filename << std::endl;
             lattice.thermalize(T, 1500, filename);
         }
@@ -37,7 +37,7 @@ int main()
     for(int L : {10, 30, 50}) {
         Ising2D lattice(L, L);
         lattice.initGrid(0); // Assuming "damas" configuration
-        std::string filename = "output/term_L" + std::to_string(L) + "_T" + formatTemperature(2.27) + "_damas.dat";
+        std::string filename = (out_dir / ("term_L" + std::to_string(L) + "_T" + formatTemperature(2.27) + "_damas.dat")).string();
         std::cout << "Preparing configuration: " << filename << std::endl;
         lattice.thermalize(2.27, 1500, filename);
     }
@@ -66,5 +66,4 @@ int main()
     }
     std::cout << "Simulaciones completadas en: " << out_dir << "\n";
     return 0;
-
 }
