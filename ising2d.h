@@ -4,7 +4,7 @@
 #include <string>
 #include <cmath>
 #include <vector>
-#include <random>
+#include <random>   
 
 class Ising2D 
 {
@@ -25,4 +25,5 @@ public:
     double totalEnergy() const;
     double totalMagn() const;
     void thermalize(double T, int MCS, const std::string& outPath);
+    void simulateTemperature(double T, int MCS_eq, int MCS_meas, const std::ofstream& outPathEnergy, const std::ofstream& outPathMagn);
 };

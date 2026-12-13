@@ -80,10 +80,14 @@ void Ising2D::thermalize(double T, int MCS, const std::string& outPath)
         out << 0 << " " << (E / N) << " " << (static_cast<double>(M) / N)
             << " " << (std::abs(static_cast<double>(M)) / N) << "\n";
 
+    // 4. MonteCarlo Step: N random tries. 1 external loop MCS, one internal for N.
+    // In each try, select a random spin dist_idx(rand), sum over its neighbors, calculate s[idx] * sum_neighbors, and determine \Delta E.
     for (int mcs = 1; mcs <= MCS; ++mcs) {
         for (int n = 0; n < N; ++n) {
             int idx = dist_idx(rand);
             int sum_neighbors = s[up[idx]] + s[down[idx]] + s[left[idx]] + s[right[idx]];
+            // 4. Use Metropolis algorithm to decide whether to flip each spin:
+            //    If \Delta E <= 0, flip the spin. Otherwise, flip with probability exp(-\Delta E / (kB * T)).
             int dE = 2 * J * s[idx] * sum_neighbors;
             if (dE <= 0 || dist_uni(rand) < std::exp(-beta * dE)) {
                 // s[idx] = -s[idx]; // Before or after???
@@ -95,9 +99,65 @@ void Ising2D::thermalize(double T, int MCS, const std::string& outPath)
         out << mcs << " " << (E / N) << " " << (static_cast<double>(M) / N)
             << " " << (std::abs(static_cast<double>(M)) / N) << "\n";
     }
+}
 
-   // 3. Use Metropolis algorithm to decide whether to flip each spin:
-   //    If \Delta E <= 0, flip the spin. Otherwise, flip with probability exp(-\Delta E / (kB * T)).
-   // 4. MonteCarlo Step: N random tries. 1 external loop MCS, one internal for N.
-   // In each try, select a random spin dist_idx(rand), sum over its neighbors, calculate s[idx] * sum_neighbors, and determine \Delta E.
+void Ising2D::simulateTemperature(double T, int MCS_eq, int MCS_meas, const std::string& outPathEnergy, const std::string& outPathMagn)
+{
+    // Measure energy and magnetization for MCS_meas steps
+    double beta = 1.0 / (kB * T);
+    double E = totalEnergy();
+    int M = totalMagn();
+
+    std::ofstream outE(outPathEnergy);
+    std::ofstream outM(outPathMagn);
+    // TODO - refactor this using thermalize function once it's correctly implemented
+    for (int mcs = 1; mcs <= MCS_meas; ++mcs) {
+        for (int n = 0; n < N; ++n) {
+            int idx = dist_idx(rand);
+            int sum_neighbors = s[up[idx]] + s[down[idx]] + s[left[idx]] + s[right[idx]];
+            int dE = 2 * J * s[idx] * sum_neighbors;
+            if (dE <= 0 || dist_uni(rand) < std::exp(-beta * dE)) {
+                E += dE;
+                M += 2 * s[idx];
+                s[idx] = -s[idx];
+            }
+        }
+    }
+    double sum_e = 0.0;
+    double sum_e2 = 0.0;
+    double sum_m = 0.0;
+    double sum_m2 = 0.0;
+
+    for (int mcs = 1; mcs <= MCS_meas; ++mcs) {
+        for (int n = 0; n < N; ++n) {
+            int idx = dist_idx(rand);
+            int sum_neighbors = s[up[idx]] + s[down[idx]] + s[left[idx]] + s[right[idx]];
+            int dE = 2 * J * s[idx] * sum_neighbors;
+            if (dE <= 0 || dist_uni(rand) < std::exp(-beta * dE)) {
+                E += dE;
+                M += 2 * s[idx];
+                s[idx] = -s[idx];
+            }
+        }
+
+        double e_esp = E / N;
+        double m_esp = std::abs(static_cast<double>(M)) / N;
+
+        sum_e  += e_esp;
+        sum_e2 += e_esp * e_esp;
+        sum_m  += m_esp;
+        sum_m2 += m_esp * m_esp;
+    }
+
+    double e_med  = sum_e / MCS_meas;
+    double e2_med = sum_e2 / MCS_meas;
+    double m_med  = sum_m / MCS_meas;
+    double m2_med = sum_m2 / MCS_meas;
+
+    double cv  = N * beta * beta * (e2_med - e_med * e_med);
+    double chi = N * beta * (m2_med - m_med * m_med);
+
+    outE << T << " " << e_med << " " << e2_med << " " << cv << "\n";
+    outM << T << " " << m_med << " " << m2_med << " " << chi << "\n";
+    
 }
